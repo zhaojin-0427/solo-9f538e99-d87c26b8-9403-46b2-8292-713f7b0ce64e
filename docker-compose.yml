@@ -1,0 +1,31 @@
+# 录音机 FAT16 双路 PCM 取回服务
+# 启动：docker compose up --build -d
+# 演示：浏览器打开 http://localhost:8000/docs
+services:
+  retrieve:
+    build: .
+    image: fat16-retrieve:latest
+    ports:
+      - "8000:8000"
+    volumes:
+      # 分区镜像所在卷：只读挂载，服务端永远无法写镜像
+      - ./data:/data:ro
+      # 低读量档唯一落盘区（命名卷，磁盘后备，不占内存配额）
+      - spill:/spill
+    environment:
+      IMAGE_ROOT: /data
+      SPILL_DIR: /spill
+      CHUNK_BYTES: "1048576"
+      FAT_PAGE_BYTES: "32768"
+    mem_limit: 128m          # 容器硬上限；应用自测峰值 RSS 约 65 MiB（见 README）
+    memswap_limit: 128m      # 禁止用交换绕过内存预算
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status==200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  spill:

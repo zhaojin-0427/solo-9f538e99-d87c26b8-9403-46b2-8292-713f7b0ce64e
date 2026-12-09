@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+data/*.img
+data/*.json
+spill/*
+test_out/
+bootstrap/
+.git/
+*.wav

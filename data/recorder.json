@@ -1,0 +1,24 @@
+{
+  "image": "data/recorder.img",
+  "image_bytes": 100779520,
+  "sample_rate": 48000,
+  "pcm_bytes_per_channel": 50331648,
+  "left": {
+    "name83": "LEFTCHNL.WAV",
+    "sha256": "eb1b60191d38de85736598f28233daf6d702f9207ba65fef462626137660f30b",
+    "chain_in": "FAT1"
+  },
+  "right": {
+    "name83": "RGHTCHNL.WAV",
+    "sha256": "ef28e678bbc2064235df4a9f93e1fb67d58ff3af7091adc59ee9feb4ba3ef02b",
+    "chain_in": "FAT2"
+  },
+  "geometry": {
+    "bytes_per_sector": 512,
+    "sectors_per_cluster": 8,
+    "cluster_size": 4096,
+    "fat_size_sectors": 97,
+    "total_sectors": 196835,
+    "clusters_per_file": 12288
+  }
+}
