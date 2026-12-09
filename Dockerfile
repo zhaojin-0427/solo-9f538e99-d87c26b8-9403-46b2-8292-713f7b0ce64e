@@ -5,14 +5,16 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     IMAGE_ROOT=/data \
-    SPILL_DIR=/spill
+    SPILL_DIR=/spill \
+    SPILL_VOLUMES="old:/spill-old,new:/spill-new" \
+    SPILL_ACTIVE_VOLUME=old
 
 WORKDIR /srv
 
-# 非 root 运行；镜像目录只读挂载，spill 为独立可写卷
+# 非 root 运行；镜像目录只读挂载，两个暂存卷（old/new）为独立可写命名卷
 RUN useradd --create-home --uid 10001 appuser \
-    && mkdir -p /data /spill \
-    && chown -R appuser:appuser /spill /srv
+    && mkdir -p /data /spill /spill-old /spill-new \
+    && chown -R appuser:appuser /spill /spill-old /spill-new /srv
 
 COPY requirements.txt /srv/requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt

@@ -1,0 +1,31 @@
+# 换卷演练覆盖文件（可选）：
+#   docker compose -f docker-compose.yml -f docker-compose.switch-scenario.yml up --build -d
+#
+# 在基础双卷之上：
+#   * spill-old 变成 64 MiB 的 tmpfs（模拟“旧卷只余 64 MiB”，半份 WAV≈48 MiB
+#     写满前必须换卷，否则原作业会在约 64 MiB 处 ENOSPC）；
+#   * 增加只读卷 spill-ro（挂载为 :ro），用于验证“目标卷只读时拒绝切换”。
+#
+# 演练脚本（宿主机上）：
+#   BASE=http://localhost:8000 RO_VOLUME=ro SWITCH_AT_MIB=48 \
+#     python3 -I tests/switch_selftest.py
+services:
+  retrieve:
+    environment:
+      # 覆盖基础文件的卷清单（compose 对标量环境变量以后者为准）
+      SPILL_VOLUMES: "old:/spill-old,new:/spill-new,ro:/spill-ro:ro"
+      SPILL_ACTIVE_VOLUME: old
+    volumes:
+      # 基础文件已挂载 spill-old/spill-new；这里只追加只读第三卷
+      - spill-ro:/spill-ro:ro
+
+volumes:
+  spill-old:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      # 64 MiB 上限；mode=1777 保证非 root 的 appuser 可在其中建临时文件
+      o: size=64m,mode=1777
+  spill-new:
+  spill-ro:

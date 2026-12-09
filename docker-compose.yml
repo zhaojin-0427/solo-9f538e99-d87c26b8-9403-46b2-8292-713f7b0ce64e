@@ -1,6 +1,15 @@
 # 录音机 FAT16 双路 PCM 取回服务
 # 启动：docker compose up --build -d
 # 演示：浏览器打开 http://localhost:8000/docs
+#
+# 低读量档会把整份 WAV 暂存到暂存卷。这里挂载两个已就位的暂存卷：
+#   spill-old -> /spill-old  （启动时的当前卷，演练“旧卷将满”）
+#   spill-new -> /spill-new  （切换目标卷）
+# 在线切换：POST /spill/switch  {"volume": "new"}
+# 查询卷状态：GET /spill/volumes
+#
+# 复现“旧卷只余 64 MiB、半份 WAV 时换卷”的演练，叠加可选覆盖文件：
+#   docker compose -f docker-compose.yml -f docker-compose.switch-scenario.yml up --build -d
 services:
   retrieve:
     build: .
@@ -10,14 +19,19 @@ services:
     volumes:
       # 分区镜像所在卷：只读挂载，服务端永远无法写镜像
       - ./data:/data:ro
-      # 低读量档唯一落盘区（命名卷，磁盘后备，不占内存配额）
-      - spill:/spill
+      # 两个已挂载的暂存卷（命名卷，磁盘后备，不占内存配额）
+      - spill-old:/spill-old
+      - spill-new:/spill-new
     environment:
       IMAGE_ROOT: /data
+      # 卷清单：id:挂载点，逗号分隔；第一个为启动当前卷
+      SPILL_VOLUMES: "old:/spill-old,new:/spill-new"
+      SPILL_ACTIVE_VOLUME: old
+      # 旧的单卷变量保留，/health 与旧自测脚本仍可引用
       SPILL_DIR: /spill
       CHUNK_BYTES: "1048576"
       FAT_PAGE_BYTES: "32768"
-    mem_limit: 128m          # 容器硬上限；应用自测峰值 RSS 约 65 MiB（见 README）
+    mem_limit: 128m          # 容器硬上限；应用自测峰值 RSS 约 65~75 MiB（见 README）
     memswap_limit: 128m      # 禁止用交换绕过内存预算
     restart: unless-stopped
     healthcheck:
@@ -28,4 +42,6 @@ services:
       start_period: 10s
 
 volumes:
-  spill:
+  spill-old:
+    # 默认是普通磁盘命名卷；64 MiB 受限演练见 docker-compose.switch-scenario.yml
+  spill-new:
